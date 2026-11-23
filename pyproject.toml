@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -13,6 +13,9 @@ dependencies = [
     "numpy>=1.24",
     "pydantic>=2.5",
 ]
+
+[project.urls]
+Source = "https://github.com/ringfour/ringfour-sdk"
 
 [project.optional-dependencies]
 dev = [

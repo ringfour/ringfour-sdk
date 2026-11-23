@@ -2,11 +2,40 @@
 
 Pure Python client for the Ringfour agent. Installable distribution: `ringfour-sdk`; Python import: `ringfour`. The core needs websockets, NumPy and Pydantic, with no ROS installation.
 
+## Versioned local wheels
+
+The Apps preview uses a self-contained local wheel bundle, built with `uv` and
+consumed without sibling repositories, Runner's wheelhouse, or a package-feed
+account. Platform owns the bundle builder and optional runtime; the SDK remains
+an independent Python package with no Platform service/configuration dependency.
+
+Build instructions and the bundle contract live in
+`../ringfour-platform/docs/python-distribution.md`. An integrator provides the
+versioned bundle containing `wheels/`, hash-locked requirements and a manifest.
+From the extracted bundle's `linux-amd64` directory:
+
+```sh
+uv venv --python 3.13 .venv
+uv pip install --python .venv/bin/python --no-index --find-links wheels \
+  --require-hashes --only-binary=:all: -r requirements-sdk.txt
+.venv/bin/python -c "from ringfour import Robot; print(Robot.imu)"
+```
+
+The SDK wheel is pure Python and declares Python >=3.10 support. The bundled
+complete dependency locks target CPython 3.13 on glibc Linux amd64/arm64.
+Distribution version `0.1.0.dev0` and Agent wire protocol `1` are independent.
+Identify this preview's exact bytes by the bundle's checksum manifest; earlier
+local development wheels are not interchangeable. Never replace a distributed
+bundle: changed package contents require a new distribution version. Public
+package-feed/release publication is deferred.
+
+## Build from source
+
 From this repository:
 
 ```sh
 uv pip install -e '.[dev]'
-uv build
+SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD) uv build --wheel --build-constraints build-constraints.txt
 ```
 
 ```python
@@ -20,8 +49,8 @@ Use a running agent configured by the robot integrator. Network operation permis
 
 - [API reference](docs/api-reference.md)
 - [Generated types](docs/types-reference.md) and [wire schema](protocol.json)
-- [Examples, recipes and course](../missions/README.md)
+- [Examples, recipes and course](../ringfour-missions/README.md)
 - [Platform tests and dashboard](../ringfour-testing/README.md)
 - [Current hardening contracts](../ringfour-testing/docs/milestone-c.md) and [migration notes](../ringfour-testing/MIGRATION.md)
 
-Teaching and mission code live in `../missions`, hardening acceptance records in `../ringfour-testing`. This repository owns the client, shared models, protocol/schema generators and current API reference. Optional client-side solvers are available through `ringfour-sdk[kinematics]`.
+Teaching and mission code live in `../ringfour-missions`, hardening acceptance records in `../ringfour-testing`. This repository owns the client, shared models, protocol/schema generators and current API reference. Optional client-side solvers are available through `ringfour-sdk[kinematics]`.

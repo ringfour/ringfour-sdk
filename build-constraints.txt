@@ -1,0 +1,2 @@
+# Release build input; keep aligned with pyproject.toml.
+setuptools==84.2.1
