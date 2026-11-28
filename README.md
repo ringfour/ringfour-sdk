@@ -23,11 +23,10 @@ uv pip install --python .venv/bin/python --no-index --find-links wheels \
 
 The SDK wheel is pure Python and declares Python >=3.10 support. The bundled
 complete dependency locks target CPython 3.13 on glibc Linux amd64/arm64.
-Distribution version `0.1.0.dev0` and Agent wire protocol `1` are independent.
+Distribution version `1.0.0` and Agent wire protocol `1` are independent. The older Platform wheel bundle retains its original SDK pin.
 Identify this preview's exact bytes by the bundle's checksum manifest; earlier
 local development wheels are not interchangeable. Never replace a distributed
-bundle: changed package contents require a new distribution version. Public
-package-feed/release publication is deferred.
+bundle: changed package contents require a new distribution version. The SDK GitHub Actions workflow publishes wheels, source distributions and SHA256 checksums for matching `v1.0.0` tags after local tests and artifact installation checks.
 
 ## Build from source
 

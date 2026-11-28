@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ringfour-sdk"
-version = "0.1.0.dev0"
+dynamic = ["version"]
 description = "Semantic, robot-agnostic Python SDK for ROS2 robots. Pure-Python client: no ROS required."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -36,7 +36,7 @@ kinematics = [
 include = ["ringfour*"]
 
 [tool.pytest.ini_options]
-testpaths = ["../ringfour-testing/platform_tests"]
+testpaths = ["tests"]
 markers = [
     "contract: deterministic hardening contract tests without ROS or a robot",
     "protocol: isolated real protocol integration without ROS or a robot",
@@ -45,3 +45,6 @@ markers = [
     "sim: tests that launch Gazebo and the agent (slow; needs the base101 workspace built)",
 ]
 
+
+[tool.setuptools.dynamic]
+version = {attr = "ringfour.version.CLIENT_VERSION"}

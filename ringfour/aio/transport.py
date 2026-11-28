@@ -92,13 +92,15 @@ class Connection:
             if target.kind == "unix":
                 conn._ws = await asyncio.wait_for(
                     websockets.unix_connect(target.path, uri=target.ws_uri,
-                                            max_size=MAX_MESSAGE_BYTES),
+                                            max_size=MAX_MESSAGE_BYTES,
+                                            close_timeout=1.0),
                     timeout,
                 )
             else:
                 conn._ws = await asyncio.wait_for(
                     websockets.connect(target.ws_uri,
-                                       max_size=MAX_MESSAGE_BYTES),
+                                       max_size=MAX_MESSAGE_BYTES,
+                                       close_timeout=1.0),
                     timeout,
                 )
         except RingfourError:

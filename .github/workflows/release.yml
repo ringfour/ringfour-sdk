@@ -1,0 +1,42 @@
+name: SDK release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Check tag and build distributions
+        run: |
+          python - <<'PY'
+          import os
+          version = __import__('runpy').run_path('ringfour/version.py')['CLIENT_VERSION']
+          assert os.environ['GITHUB_REF_NAME'] == 'v' + version
+          PY
+          python -m pip install build pytest
+          python -m build
+      - name: Install artifacts outside checkout and run local tests
+        run: |
+          python -m venv /tmp/ringfour-sdk-check
+          /tmp/ringfour-sdk-check/bin/pip install dist/*.whl pytest
+          cd /tmp
+          /tmp/ringfour-sdk-check/bin/python -c 'import os; from ringfour import Robot; from importlib.metadata import version; assert version("ringfour-sdk") == os.environ["GITHUB_REF_NAME"][1:]'
+          cd "$GITHUB_WORKSPACE"
+          /tmp/ringfour-sdk-check/bin/python -m pytest -q tests
+          python -m venv /tmp/ringfour-sdk-sdist
+          /tmp/ringfour-sdk-sdist/bin/pip install dist/*.tar.gz
+          cd /tmp
+          /tmp/ringfour-sdk-sdist/bin/python -c 'import os; from ringfour import Robot; from importlib.metadata import version; assert version("ringfour-sdk") == os.environ["GITHUB_REF_NAME"][1:]'
+      - run: cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS
+      - name: Publish immutable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -z "$(gh release view "$GITHUB_REF_NAME" --json id --jq .id 2>/dev/null)"
+          gh release create "$GITHUB_REF_NAME" dist/* --target "$GITHUB_SHA" --verify-tag

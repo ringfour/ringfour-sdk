@@ -8,7 +8,7 @@ python3 ringfour-sdk/scripts/gen_protocol.py
 python3 ringfour-sdk/scripts/gen_types_reference.py
 ```
 
-Client 0.1.0.dev0, protocol 1.
+Client 1.0.0, protocol 1.
 
 Everything here is importable from the `ringfour` package root
 (`from ringfour import Pose, Phase, ImageFrame`). The wire schema for the same
@@ -625,6 +625,7 @@ The agent's handshake reply: protocol version + capability report.
 |---|---|---|
 | `protocol` | `int` | *required* |
 | `profile` | `ProfileInfo` | *required* |
+| `agent_version` | `str | None` | `None` |
 | `capabilities` | `tuple[str, ...]` | *required* |
 | `instances` | `dict[str, tuple[str, ...]]` | `{}` |
 | `features` | `dict[str, Any]` | `{}` |

@@ -90,6 +90,7 @@ class Welcome(BaseModel):
 
     protocol: int
     profile: ProfileInfo
+    agent_version: str | None = None
     capabilities: tuple[str, ...]
     instances: dict[str, tuple[str, ...]] = {}
     features: dict[str, Any] = {}

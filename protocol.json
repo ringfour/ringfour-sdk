@@ -5136,6 +5136,18 @@
           "title": "Actions",
           "type": "object"
         },
+        "agent_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent Version"
+        },
         "capabilities": {
           "items": {
             "type": "string"
