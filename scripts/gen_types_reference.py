@@ -25,13 +25,13 @@ import typing
 from pathlib import Path
 
 ENGINE_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ENGINE_DIR))
+if __name__ == "__main__":
+    sys.path.insert(0, str(ENGINE_DIR))
 
 from pydantic import BaseModel  # noqa: E402
 from pydantic_core import PydanticUndefined  # noqa: E402
 
 from ringfour import data, enums, models  # noqa: E402
-from ringfour_agent.models import profile as profile_models  # noqa: E402
 from ringfour.version import CLIENT_VERSION, PROTOCOL_VERSION  # noqa: E402
 
 OUT = ENGINE_DIR / "docs" / "types-reference.md"
@@ -120,7 +120,7 @@ def inline_comments(cls: type) -> dict[str, str]:
     return found
 
 
-def field_table(rows: list[tuple[str, str, str, str]]) -> list[str]:
+def field_table(rows: list[tuple[str, str, str, str]], *, escape_pipes: bool = False) -> list[str]:
     if not rows:
         return ["*(no fields)*", ""]
     notes = any(row[3] for row in rows)
@@ -128,6 +128,8 @@ def field_table(rows: list[tuple[str, str, str, str]]) -> list[str]:
            "| Field | Type | Default |"
     out = [head, "|---|---|---|---|" if notes else "|---|---|---|"]
     for name, type_, default, note in rows:
+        if escape_pipes:
+            type_, default, note = (cell.replace("|", r"\|") for cell in (type_, default, note))
         cells = f"| `{name}` | `{type_}` | {default} |"
         out.append(f"{cells} {note} |" if notes else cells)
     out.append("")
@@ -191,10 +193,19 @@ def section(title: str, level: int = 2) -> str:
     return f"\n{'#' * level} {title}\n"
 
 
-def build() -> str:
+def build(*, include_profile: bool = True) -> str:
     """The rendered reference. Split out so a test can assert the
     committed file still matches the source it was generated from."""
-    lines = [HEADER]
+    lines = [HEADER if include_profile else f"""---
+title: Python type reference
+description: Enums, wire models, and array-bearing value types in the released SDK wheel.
+---
+
+SDK {CLIENT_VERSION}, protocol {PROTOCOL_VERSION}. Enums are defined in
+`ringfour.enums`, wire models in `ringfour.models`, and array-bearing types
+in `ringfour.data`. Use the defining modules when a type is not exported
+from the `ringfour` package root.
+"""]
 
     # -- enums ---------------------------------------------------------------
     lines.append(section("Enums"))
@@ -226,7 +237,7 @@ def build() -> str:
         doc = summary(cls)
         if doc:
             lines.append(doc + "\n")
-        lines.extend(field_table(model_rows(cls)))
+        lines.extend(field_table(model_rows(cls), escape_pipes=not include_profile))
         extras = methods_of(cls)
         if extras:
             lines.append("\n".join(extras) + "\n")
@@ -243,10 +254,16 @@ def build() -> str:
         doc = summary(cls)
         if doc:
             lines.append(doc + "\n")
-        lines.extend(field_table(dataclass_rows(cls)))
+        lines.extend(field_table(dataclass_rows(cls), escape_pipes=not include_profile))
         extras = methods_of(cls)
         if extras:
             lines.append("\n".join(extras) + "\n")
+
+    if not include_profile:
+        # Skip repository-specific reference links embedded in legacy docstrings.
+        return re.sub(r'^!!! [^\n]*\n', '', "\n".join(lines), flags=re.MULTILINE)
+
+    from ringfour_agent.models import profile as profile_models
 
     # -- profile schema ------------------------------------------------------
     lines.append(section("Profile schema"))

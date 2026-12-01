@@ -1,0 +1,4 @@
+{
+  "title": "SDK",
+  "pages": ["index", "quickstart", "observations", "operations", "integration", "api-reference", "callable-reference", "types-reference"]
+}

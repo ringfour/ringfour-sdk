@@ -53,3 +53,12 @@ Use a running agent configured by the robot integrator. Network operation permis
 - [Current hardening contracts](../ringfour-testing/docs/milestone-c.md) and [migration notes](../ringfour-testing/MIGRATION.md)
 
 Teaching and mission code live in `../ringfour-missions`, hardening acceptance records in `../ringfour-testing`. This repository owns the client, shared models, protocol/schema generators and current API reference. Optional client-side solvers are available through `ringfour-sdk[kinematics]`.
+
+
+## Public Python SDK documentation
+
+The authored pages are in [public-docs/sdk](public-docs/sdk/index.md).
+The tagged release workflow validates them against the built wheel and ships
+`ringfour-sdk-docs.tar.gz` alongside the package and `SHA256SUMS`.
+The bundle includes generated reference material and a manifest identifying the
+component version, release tag, and source commit.

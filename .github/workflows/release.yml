@@ -33,6 +33,14 @@ jobs:
           /tmp/ringfour-sdk-sdist/bin/pip install dist/*.tar.gz
           cd /tmp
           /tmp/ringfour-sdk-sdist/bin/python -c 'import os; from ringfour import Robot; from importlib.metadata import version; assert version("ringfour-sdk") == os.environ["GITHUB_REF_NAME"][1:]'
+      - name: Validate and package public sdk docs
+        run: |
+          /tmp/ringfour-sdk-check/bin/python scripts/package-public-docs.py \
+            --wheel dist/ringfour_sdk-*.whl \
+            --release-tag "$GITHUB_REF_NAME" \
+            --source-commit "$GITHUB_SHA" \
+            --output dist/ringfour-sdk-docs.tar.gz \
+            --require-clean-docs
       - run: cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS
       - name: Publish immutable release
         env:
