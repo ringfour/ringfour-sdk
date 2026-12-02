@@ -201,11 +201,22 @@ class Tool:
         self.closed_at = config.closed
 
     async def start_position(self,position,*,execution_timeout=30.):
-        """Submit a tool position and return the accepted operation.
+        """Submit a tool position as a finite operation.
 
-        Args:
-            position: Target value in the configured tool joint's native units.
-            execution_timeout: Maximum time the Agent allows to reach the target, in seconds.
+        The returned handle is available after the Agent accepts the request.
+        Use it to observe progress, wait for the result, or request cancellation.
+
+        Parameters
+        ----------
+        position : float
+            Target value in the configured joint's native units.
+        execution_timeout : float, optional
+            Maximum time the Agent allows to reach the target, in seconds.
+
+        Returns
+        -------
+        Operation
+            The accepted tool operation handle.
         """
         from ..errors import CapabilityNotSupported
         from .execution import tool_operation
@@ -283,10 +294,24 @@ class Arm:
         }
 
     async def get_joint_measurement(self,*,max_age=.5,timeout=1.,require_valid=True):
-        """Read the group's joints with source freshness and validity metadata.
+        """Read measured joint values for the group.
 
-        The measurement contains named values in each joint's native units.
-        Use require_valid=False to inspect missing or stale feedback.
+        The envelope retains the value's age and validity. Each joint value
+        uses its native units, such as radians or metres.
+
+        Parameters
+        ----------
+        max_age : float, optional
+            Maximum source age in seconds.
+        timeout : float, optional
+            Time to wait for feedback in seconds.
+        require_valid : bool, optional
+            Require usable feedback. Set false to inspect invalid readings.
+
+        Returns
+        -------
+        Measurement
+            Named joint values and their measurement metadata.
         """
         from ..models.measurements import Measurement
         from ..models.execution import JointValue

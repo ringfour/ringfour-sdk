@@ -59,19 +59,38 @@ def signature(name: str, member) -> str:
     return f"- `{prefix}{name}{params}`"
 
 
+DOC_SECTIONS = {"Parameters", "Returns", "Raises", "Yields", "Notes", "Examples", "See Also"}
+GOOGLE_SECTIONS = {"Args:": "Parameters", "Returns:": "Returns", "Raises:": "Raises", "Yields:": "Yields"}
+
+
+def markdown_text(text: str) -> str:
+    return escape(text, quote=False).replace("{", "&#123;").replace("}", "&#125;")
+
+
+def add_docstring(lines: list[str], member, *, indent: str = "") -> None:
+    doc = inspect.getdoc(member)
+    if not doc:
+        return
+
+    numpy_sections = "|".join(sorted(DOC_SECTIONS))
+    parts = re.split(rf"(?m)^({numpy_sections})\n-{{3,}}$", doc)
+    for index, part in enumerate(parts):
+        if index % 2:
+            lines.extend([f"{indent}**{part}**", ""])
+            continue
+        for line in part.strip("\n").splitlines():
+            if line in GOOGLE_SECTIONS:
+                lines.extend(["", f"{indent}**{GOOGLE_SECTIONS[line]}**", ""])
+            elif index and parts[index - 1] in {"Parameters", "Returns", "Raises", "Yields", "See Also"} and line and not line[0].isspace():
+                lines.extend(["", f"{indent}**{markdown_text(line)}**", ""])
+            else:
+                lines.append(indent + markdown_text(line.strip()) if line.strip() else "")
+        lines.append("")
+
+
 def add_callable(lines: list[str], label: str, member) -> None:
     lines.extend([label, ""])
-    doc = inspect.getdoc(member)
-    if doc:
-        for line in doc.splitlines():
-            if line in {"Args:", "Returns:", "Raises:", "Yields:"}:
-                lines.extend([f"  **{line[:-1]}**", ""])
-            elif line:
-                text = escape(line.strip(), quote=False).replace("{", "&#123;").replace("}", "&#125;")
-                lines.append(f"  {text}")
-            else:
-                lines.append("")
-        lines.append("")
+    add_docstring(lines, member, indent="  ")
 
 
 def callable_reference() -> str:
@@ -84,15 +103,17 @@ description: Public client and capability method signatures and docstrings from 
 with `await Robot.connect(...)` for the asynchronous client. Capability
 handles normally come from a robot connection. Properties marked below
 are accessed without parentheses. See the [API guide](./api-reference.md)
-for behavior and requirements.
+for behavior and requirements. Method entries begin with a brief summary,
+followed by details and NumPy-style sections where applicable.
 """]
     for module_name, names in MODULES.items():
         module = importlib.import_module(module_name)
         for name in names:
             cls = getattr(module, name)
             lines.extend([f"## `{module_name}.{name}`", ""])
+            add_docstring(lines, cls)
             if module_name == "ringfour.client" and name == "Robot":
-                add_callable(lines, signature("Robot", cls), cls)
+                lines.extend([signature("Robot", cls), ""])
             for attr, member in sorted(vars(cls).items()):
                 if attr.startswith("_"):
                     continue

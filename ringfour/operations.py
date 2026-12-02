@@ -18,12 +18,26 @@ class Operation(Generic[TResult,TProgress]):
     def result(self,timeout=None):
         """Wait for the typed terminal result.
 
-        Args:
-            timeout: Maximum wait in seconds. None waits without a caller deadline.
+        The timeout limits the caller's wait. Accepted work may continue
+        after it expires. Use `cancel()` to request cancellation and
+        `close()` to join cleanup.
 
-        Raises:
-            WaitTimeout: The wait elapsed. The operation may continue.
-            OperationCancelled: The Agent reported a cancelled operation.
+        Parameters
+        ----------
+        timeout : float or None, optional
+            Maximum wait in seconds. None waits without a caller deadline.
+
+        Returns
+        -------
+        TResult
+            The successful result for the operation's resource.
+
+        Raises
+        ------
+        WaitTimeout
+            The caller's wait elapsed before a terminal result was available.
+        OperationCancelled
+            The Agent reported that the operation was cancelled.
         """
         return self._runner.run(self._operation.result(timeout))
     def cancel(self):

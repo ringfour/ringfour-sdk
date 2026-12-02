@@ -494,17 +494,31 @@ class Robot:
         return MobilityState.model_validate(await self._conn.call("mobility.get_state"))
 
     async def get_pose_measurement(self,*,frame='@map',max_age=.5,timeout=1.,require_valid=True):
-        """Read a pose with its freshness and validity metadata.
+        """Read a pose and its freshness metadata.
 
-        Args:
-            frame: Frame or profile alias in which to express the pose.
-            max_age: Maximum acceptable source age, in seconds.
-            timeout: Time to wait for feedback, in seconds.
-            require_valid: Require usable feedback. Set false to inspect invalid
-                or unavailable observations in the returned envelope.
+        The measurement envelope keeps source age separate from receipt age.
+        Use it to decide whether the pose is suitable for the current task.
 
-        Returns:
-            A Measurement containing the pose or details about unavailable data.
+        Parameters
+        ----------
+        frame : str, optional
+            Frame name or profile alias, such as `@map` or `@odom`.
+        max_age : float, optional
+            Maximum source age in seconds.
+        timeout : float, optional
+            Time to wait for feedback in seconds.
+        require_valid : bool, optional
+            Require usable feedback. Set false to inspect invalid or
+            unavailable observations.
+
+        Returns
+        -------
+        Measurement[Pose]
+            The measured pose and metadata, including validity and age.
+
+        See Also
+        --------
+        get_pose : Read the pose directly when valid feedback is required.
         """
         from ..models.measurements import Measurement
         self._require('mobility')
@@ -512,7 +526,32 @@ class Robot:
             {'kind':'pose','frame':str(frame),'max_age':max_age,'timeout':timeout,'require_valid':require_valid},timeout=timeout+2.))
 
     async def get_pose(self,*,frame='@map',max_age=.5,timeout=1.):
-        """Fresh measured pose in an explicit frame; unavailable/stale data raises."""
+        """Read the robot's pose from fresh feedback.
+
+        Use a frame whose transform is available for this robot. For access
+        to source age or an invalid measurement, use `get_pose_measurement`.
+
+        Parameters
+        ----------
+        frame : str, optional
+            Frame or profile alias in which to express the pose.
+        max_age : float, optional
+            Maximum source age in seconds.
+        timeout : float, optional
+            Time to wait for feedback in seconds.
+
+        Returns
+        -------
+        Pose
+            The measured pose in the requested frame.
+
+        Raises
+        ------
+        StateUnavailable
+            No usable pose is available.
+        StateStale
+            Feedback exceeds the allowed source age.
+        """
         return (await self.get_pose_measurement(frame=frame,max_age=max_age,timeout=timeout)).value
 
     async def get_velocity(self) -> Twist:
@@ -567,13 +606,26 @@ class Robot:
         return Guard(self,condition)
 
     async def get_signal(self,signal,*,max_age=.5,timeout=1.,require_valid=True):
-        """Read a discovered signal with freshness and validity metadata.
+        """Read a discovered robot signal.
 
-        Args:
-            signal: A reference from robot.signals.
-            max_age: Maximum acceptable source age, in seconds.
-            timeout: Time to wait for feedback, in seconds.
-            require_valid: Require a valid reading when true.
+        The returned envelope lets you inspect the value's source age and
+        validity before using it in a decision.
+
+        Parameters
+        ----------
+        signal : Signal
+            A signal reference obtained from `robot.signals`.
+        max_age : float, optional
+            Maximum source age in seconds.
+        timeout : float, optional
+            Time to wait for feedback in seconds.
+        require_valid : bool, optional
+            Require a valid reading when true.
+
+        Returns
+        -------
+        Measurement[float]
+            The observed scalar and its metadata.
         """
         from ..signals import Signal
         from ..models.measurements import Measurement
