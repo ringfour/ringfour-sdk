@@ -83,7 +83,7 @@ All producers return accepted work before any iteration. Navigation accepts an
 explicit framed Pose; resolve saved names through `robot.places.get(name)` first.
 Every route waypoint needs measured arrival and rest before advancing. Routes
 hold one mobility acquisition across their finite list; repeated patrol logic is
-ordinary mission code.
+ordinary App code. For a read-only mapping example, see [Find frontiers in an occupancy grid](./frontier-exploration.md).
 
 ```python
 with robot.start_navigation(reviewed_goal) as op:

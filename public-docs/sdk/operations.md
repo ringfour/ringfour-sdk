@@ -15,7 +15,7 @@ The SDK represents accepted navigation, routes, joint trajectories, and tool mov
 
 ## Use timeouts deliberately
 
-`result(timeout=...)` limits observation. A `WaitTimeout` means the caller stopped waiting. The operation may continue. The blocking conveniences, such as `navigate_to(..., timeout=...)`, request cancellation and join bounded cleanup when their deadline expires. A cancellation receipt records whether the request was accepted. Check the terminal result and its stop evidence before drawing conclusions about the robot.
+`result(timeout=...)` limits observation. A `WaitTimeout` means the caller stopped waiting. The operation may continue. The blocking conveniences, such as `navigate_to(..., timeout=...)`, request cancellation and wait for bounded cleanup before raising `OperationTimeout`. The convenience timeout limits the initial wait. Cleanup can extend the call beyond that time. A cancellation receipt records whether the request was accepted. Check the terminal result and its stop evidence before drawing conclusions about the robot.
 
 ## Reconcile a lost reply
 
