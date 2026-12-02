@@ -4,6 +4,7 @@ import ast
 import importlib
 import inspect
 import re
+from html import escape
 
 from gen_types_reference import build
 
@@ -58,10 +59,25 @@ def signature(name: str, member) -> str:
     return f"- `{prefix}{name}{params}`"
 
 
+def add_callable(lines: list[str], label: str, member) -> None:
+    lines.extend([label, ""])
+    doc = inspect.getdoc(member)
+    if doc:
+        for line in doc.splitlines():
+            if line in {"Args:", "Returns:", "Raises:", "Yields:"}:
+                lines.extend([f"  **{line[:-1]}**", ""])
+            elif line:
+                text = escape(line.strip(), quote=False).replace("{", "&#123;").replace("}", "&#125;")
+                lines.append(f"  {text}")
+            else:
+                lines.append("")
+        lines.append("")
+
+
 def callable_reference() -> str:
     lines = ["""---
 title: Python callable reference
-description: Public client and capability method signatures from the released SDK wheel.
+description: Public client and capability method signatures and docstrings from the SDK wheel.
 ---
 
 `ringfour.Robot` is the synchronous entry point. Use `ringfour.aio.Robot`
@@ -76,23 +92,23 @@ for behavior and requirements.
             cls = getattr(module, name)
             lines.extend([f"## `{module_name}.{name}`", ""])
             if module_name == "ringfour.client" and name == "Robot":
-                lines.append(signature("Robot", cls))
+                add_callable(lines, signature("Robot", cls), cls)
             for attr, member in sorted(vars(cls).items()):
                 if attr.startswith("_"):
                     continue
                 if isinstance(member, property):
-                    lines.append(f"- `{attr}` (property)")
+                    add_callable(lines, f"- `{attr}` (property)", member.fget)
                 elif isinstance(member, (classmethod, staticmethod)):
-                    lines.append(signature(attr, member.__func__))
+                    add_callable(lines, signature(attr, member.__func__), member.__func__)
                 elif inspect.isfunction(member):
-                    lines.append(signature(attr, member))
+                    add_callable(lines, signature(attr, member), member)
             lines.append("")
     for module_name in FUNCTION_MODULES:
         module = importlib.import_module(module_name)
         lines.extend([f"## `{module_name}`", ""])
         for name, func in sorted(vars(module).items()):
             if not name.startswith("_") and inspect.isfunction(func) and func.__module__ == module_name:
-                lines.append(signature(name, func))
+                add_callable(lines, signature(name, func), func)
         lines.append("")
     return "\n".join(lines)
 

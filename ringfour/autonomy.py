@@ -64,15 +64,19 @@ class SlamAPI:
         return self._runner.run(self._aio.get_localization_quality())
 
     def get_is_lost(self) -> bool:
+        """Read whether the localization backend reports that it has lost position."""
         return self._runner.run(self._aio.get_is_lost())
 
     def get_saved_maps(self) -> list[str]:
+        """List the names of saved maps reported by the Agent."""
         return self._runner.run(self._aio.get_saved_maps())
 
     def map_info(self, name: str) -> MapInfo:
+        """Read metadata for a saved map by name."""
         return self._runner.run(self._aio.map_info(name))
 
     def delete(self, name: str) -> None:
+        """Delete a saved map by name."""
         self._runner.run(self._aio.delete(name))
 
 
@@ -92,6 +96,7 @@ class PlacesAPI:
         return self._runner.run(self._aio.get(name))
 
     def get(self, name: str) -> Pose:
+        """Resolve a saved place name to its framed pose."""
         return self[name]
 
     def list(self) -> list[str]:
@@ -99,6 +104,7 @@ class PlacesAPI:
         return self._runner.run(self._aio.list())
 
     def delete(self, name: str) -> None:
+        """Remove a saved place by name."""
         self._runner.run(self._aio.delete(name))
 
 

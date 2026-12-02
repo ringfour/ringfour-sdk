@@ -367,12 +367,14 @@ class Robot:
 
     @property
     def sensors(self):
+        """Return the named vendor sensor groups declared by the profile."""
         from ..watchers import SensorGroups
         self._require('sensors')
         return SensorGroups(self,self._welcome.sensors)
 
     @property
     def watches(self):
+        """Return factories for observational watches on named quantities."""
         from ..watchers import Watches
         return Watches(self)
 
@@ -492,6 +494,18 @@ class Robot:
         return MobilityState.model_validate(await self._conn.call("mobility.get_state"))
 
     async def get_pose_measurement(self,*,frame='@map',max_age=.5,timeout=1.,require_valid=True):
+        """Read a pose with its freshness and validity metadata.
+
+        Args:
+            frame: Frame or profile alias in which to express the pose.
+            max_age: Maximum acceptable source age, in seconds.
+            timeout: Time to wait for feedback, in seconds.
+            require_valid: Require usable feedback. Set false to inspect invalid
+                or unavailable observations in the returned envelope.
+
+        Returns:
+            A Measurement containing the pose or details about unavailable data.
+        """
         from ..models.measurements import Measurement
         self._require('mobility')
         return Measurement[Pose].model_validate(await self._conn.call('measurement.get',
@@ -533,20 +547,34 @@ class Robot:
 
     @property
     def integration(self):
+        """Return the deployment-specific controller and group interface."""
         from ..integration import RobotIntegration
         return RobotIntegration(self)
 
     @property
     def signals(self):
+        """Return discovered signal handles for measured reads and guards."""
         from ..signals import Signals
         return Signals(self.name,self._welcome.features.get('signals',{}))
 
     def guard(self,condition):
+        """Create a motion guard for the given signal condition.
+
+        The guard takes effect when opened or entered as a context manager.
+        """
         from .guards import Guard
         if not self._welcome.features.get('persistent_guards'):raise CapabilityNotSupported('agent does not support persistent guards')
         return Guard(self,condition)
 
     async def get_signal(self,signal,*,max_age=.5,timeout=1.,require_valid=True):
+        """Read a discovered signal with freshness and validity metadata.
+
+        Args:
+            signal: A reference from robot.signals.
+            max_age: Maximum acceptable source age, in seconds.
+            timeout: Time to wait for feedback, in seconds.
+            require_valid: Require a valid reading when true.
+        """
         from ..signals import Signal
         from ..models.measurements import Measurement
         if not isinstance(signal,Signal) or signal.robot_id!=self.name:raise TypeError('expected a signal discovered on this robot')
@@ -579,6 +607,10 @@ class Robot:
         return route_operation(self,task,len(waypoints))
 
     async def run_route(self,waypoints,timeout=None):
+        """Run ordered waypoints and wait for the typed route result.
+
+        The wait deadline requests cancellation and bounded cleanup on expiry.
+        """
         from .operations import complete
         return await complete(await self.start_route(waypoints),timeout)
 

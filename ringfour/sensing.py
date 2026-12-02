@@ -108,16 +108,25 @@ class Tool:
         self.closed_at = aio.closed_at
 
     def start_position(self,position,*,execution_timeout=30.):
+        """Submit a tool position and return the accepted operation.
+
+        Args:
+            position: Target value in the configured tool joint's native units.
+            execution_timeout: Maximum time the Agent allows to reach the target, in seconds.
+        """
         from .operations import Operation
         return Operation(self._runner,self._runner.run(self._aio.start_position(position,execution_timeout=execution_timeout)))
 
     def set(self,position,timeout=None,*,execution_timeout=30.):
+        """Set a tool position and wait for the result, applying the wait and execution deadlines separately."""
         return self._runner.run(self._aio.set(position,timeout,execution_timeout=execution_timeout))
 
     def open(self) -> float:
+        """Move the tool to the profile's configured open position."""
         return self._runner.run(self._aio.open())
 
     def close(self) -> float:
+        """Move the tool to the profile's configured closed position."""
         return self._runner.run(self._aio.close())
 
     def get_width(self) -> float:
@@ -130,6 +139,7 @@ class Tool:
         return self._runner.run(self._aio.get_is_holding())
 
     def get_state(self) -> dict[str, Any]:
+        """Read available tool feedback, including holding information when the Agent can report it."""
         return self._runner.run(self._aio.get_state())
 
 
@@ -157,6 +167,11 @@ class Arm:
         return self._runner.run(self._aio.get_joints())
 
     def get_joint_measurement(self,*,max_age=.5,timeout=1.,require_valid=True):
+        """Read the group's joints with source freshness and validity metadata.
+
+        The measurement contains named values in each joint's native units.
+        Use require_valid=False to inspect missing or stale feedback.
+        """
         return self._runner.run(self._aio.get_joint_measurement(max_age=max_age,timeout=timeout,require_valid=require_valid))
 
     def get_joint_positions(self) -> dict[str, float]:
@@ -200,6 +215,7 @@ class Arm:
 
     @property
     def tool(self) -> "Tool | None":
+        """Return the tool configured for this group."""
         aio_tool = self._aio.tool
         return None if aio_tool is None else Tool(self._runner, aio_tool)
 
@@ -213,6 +229,7 @@ class Arm:
         return self._watch_joint("effort", joint, **limits)
 
     def watch_position(self, joint: str, **limits: Any) -> Any:
+        """Create an observational watch for a named joint position in native units."""
         return self._watch_joint("joint_positions", joint, **limits)
 
     def watch_wrench(self, component: str, axis: str, **limits: Any) -> Any:
@@ -238,6 +255,7 @@ class Arm:
 
     @property
     def integration(self):
+        """Return the controller and group details used by integrators."""
         from .integration import GroupIntegration
         return GroupIntegration(self)
 

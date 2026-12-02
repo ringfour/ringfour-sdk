@@ -213,9 +213,27 @@ class Robot:
         return self._runner.run(self._robot.get_mobility_state())
 
     def get_pose_measurement(self,*,frame='@map',max_age=.5,timeout=1.,require_valid=True):
+        """Read a pose with its freshness and validity metadata.
+
+        Args:
+            frame: Frame or profile alias in which to express the pose.
+            max_age: Maximum acceptable source age, in seconds.
+            timeout: Time to wait for feedback, in seconds.
+            require_valid: Require usable feedback. Set false to inspect invalid
+                or unavailable observations in the returned envelope.
+
+        Returns:
+            A Measurement containing the pose or details about unavailable data.
+        """
         return self._runner.run(self._robot.get_pose_measurement(frame=frame,max_age=max_age,timeout=timeout,require_valid=require_valid))
 
     def get_pose(self,*,frame='@map',max_age=.5,timeout=1.):
+        """Read a valid measured pose in the requested frame.
+
+        Raises:
+            StateUnavailable: No usable pose is available.
+            StateStale: Feedback exceeds the allowed source age.
+        """
         return self._runner.run(self._robot.get_pose(frame=frame,max_age=max_age,timeout=timeout))
 
     def get_velocity(self) -> Twist:
@@ -242,17 +260,32 @@ class Robot:
 
     @property
     def integration(self):
+        """Return the deployment-specific controller and group interface."""
         from .integration import RobotIntegration
         return RobotIntegration(self)
 
     @property
-    def signals(self):return self._robot.signals
+    def signals(self):
+        """Return discovered signal handles for measured reads and guards."""
+        return self._robot.signals
 
     def guard(self,condition):
+        """Create a motion guard for the given signal condition.
+
+        The guard takes effect when opened or entered as a context manager.
+        """
         from .guards import Guard
         return Guard(self._runner,self._robot.guard(condition))
 
     def get_signal(self,signal,*,max_age=.5,timeout=1.,require_valid=True):
+        """Read a discovered signal with freshness and validity metadata.
+
+        Args:
+            signal: A reference from robot.signals.
+            max_age: Maximum acceptable source age, in seconds.
+            timeout: Time to wait for feedback, in seconds.
+            require_valid: Require a valid reading when true.
+        """
         return self._runner.run(self._robot.get_signal(signal,max_age=max_age,timeout=timeout,require_valid=require_valid))
 
     def start_navigation(self,goal:Pose):
@@ -265,10 +298,15 @@ class Robot:
         return self._runner.run(self._robot.navigate_to(goal,timeout))
 
     def start_route(self,waypoints):
+        """Submit ordered, framed waypoints and return the accepted operation handle."""
         from .operations import Operation
         return Operation(self._runner,self._runner.run(self._robot.start_route(waypoints)))
 
     def run_route(self,waypoints,timeout=None):
+        """Run ordered waypoints and wait for the typed route result.
+
+        The wait deadline requests cancellation and bounded cleanup on expiry.
+        """
         return self._runner.run(self._robot.run_route(waypoints,timeout))
 
 
@@ -430,6 +468,7 @@ class PowerLane:
 
     @property
     def name(self) -> str:
+        """Return the lane name declared by the robot profile."""
         return self._aio.name
 
     def get_state(self) -> PowerLaneState:

@@ -19,24 +19,29 @@ class Watches:
     # -- power ---------------------------------------------------------------
 
     def battery_level(self, **limits: Any) -> Any:
-        """Percent remaining. The classic `stop=True` guard."""
+        """Create an observational watch for the percentage of battery charge remaining."""
         return self._at("battery.level", **limits)
 
     def battery_voltage(self, **limits: Any) -> Any:
+        """Create an observational watch for battery voltage in volts."""
         return self._at("battery.voltage", **limits)
 
     def battery_current(self, **limits: Any) -> Any:
+        """Create an observational watch for battery current in amperes."""
         return self._at("battery.current", **limits)
 
     # -- where the robot is and how fast ------------------------------------
 
     def pose_x(self, **limits: Any) -> Any:
+        """Create an observational watch for the x component of the reported pose."""
         return self._at("pose.x", **limits)
 
     def pose_y(self, **limits: Any) -> Any:
+        """Create an observational watch for the y component of the reported pose."""
         return self._at("pose.y", **limits)
 
     def distance_traveled(self, **limits: Any) -> Any:
+        """Create an observational watch for traveled distance in metres."""
         return self._at("distance_traveled", **limits)
 
     def forward_speed(self, **limits: Any) -> Any:
@@ -44,6 +49,7 @@ class Watches:
         return self._at("velocity.linear.x", **limits)
 
     def lateral_speed(self, **limits: Any) -> Any:
+        """Create an observational watch for lateral velocity in metres per second."""
         return self._at("velocity.linear.y", **limits)
 
     def turn_rate(self, **limits: Any) -> Any:
@@ -62,27 +68,32 @@ class Watches:
         return self._at(f"range.{sensor}.range", **limits)
 
     def imu_acceleration(self, axis: str, **limits: Any) -> Any:
+        """Create an observational watch for IMU acceleration on axis x, y, or z."""
         return self._at(
             f"imu.linear_acceleration.{self._axis(axis)}", **limits)
 
     def imu_angular_rate(self, axis: str, **limits: Any) -> Any:
+        """Create an observational watch for IMU angular velocity on axis x, y, or z."""
         return self._at(f"imu.angular_velocity.{self._axis(axis)}", **limits)
 
     # -- environment ---------------------------------------------------------
 
     def temperature(self, **limits: Any) -> Any:
+        """Create an observational watch for the reported environmental temperature."""
         return self._at("environment.temperature", **limits)
 
     def pressure(self, **limits: Any) -> Any:
+        """Create an observational watch for the reported environmental pressure."""
         return self._at("environment.pressure", **limits)
 
     def illuminance(self, **limits: Any) -> Any:
+        """Create an observational watch for the reported illuminance."""
         return self._at("environment.illuminance", **limits)
 
     # -- autonomy ------------------------------------------------------------
 
     def localization_quality(self, **limits: Any) -> Any:
-        """Drops when SLAM starts relocalising. A good `stop=True`."""
+        """Create an observational watch for reported localization quality."""
         return self._at("slam.localization_quality", **limits)
 
     # -- plumbing ------------------------------------------------------------

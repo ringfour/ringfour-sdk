@@ -50,6 +50,7 @@ class WatchHandle:
         return self._triggered
 
     async def refresh(self) -> None:
+        """Fetch the latest watch value and trigger state from the Agent."""
         result = await self._conn.call("watch.poll", {"watch_id": self.id})
         self._triggered = result["triggered"]
         self.value = result["value"]

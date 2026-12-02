@@ -37,6 +37,7 @@ class SlamAPI:
         return {k:v for k,v in result.items() if k not in ("backend",)}
 
     async def get_mode(self) -> SlamMode:
+        """Read the current mapping or localization mode."""
         return SlamMode((await self.get_state())["mode"])
 
 
@@ -93,16 +94,20 @@ class SlamAPI:
         return float((await self.get_state())["localization_quality"])
 
     async def get_is_lost(self) -> bool:
+        """Read whether the localization backend reports that it has lost position."""
         return bool((await self.get_state())["is_lost"])
 
     async def get_saved_maps(self) -> list[str]:
+        """List the names of saved maps reported by the Agent."""
         return list((await self.get_state())["saved_maps"])
 
     async def map_info(self, name: str) -> MapInfo:
+        """Read metadata for a saved map by name."""
         result = await self._conn.call("slam.map_info", {"name": name})
         return MapInfo.model_validate(result["info"])
 
     async def delete(self, name: str) -> None:
+        """Delete a saved map by name."""
         await self._conn.call("slam.delete", {"name": name})
 
 
@@ -130,6 +135,7 @@ class PlacesAPI:
         return list((await self._conn.call("places.list"))["names"])
 
     async def delete(self, name: str) -> None:
+        """Remove a saved place by name."""
         await self._conn.call("places.delete", {"name": name})
 
 

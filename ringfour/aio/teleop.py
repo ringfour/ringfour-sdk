@@ -30,12 +30,14 @@ class TeleopSession:
         self._rtts: deque[float] = deque(maxlen=20)
 
     async def open(self):
+        """Acquire a teleoperation session and return the active handle."""
         if self._opened:raise RuntimeError('teleop scope already opened')
         result=await self._conn.call('teleop.start',{'watchdog':self._requested_watchdog})
         self.watchdog=result['watchdog'];self._opened=True
         return self
 
     async def close(self):
+        """Release the teleoperation session and wait for its cleanup."""
         if not self._opened:return
         if self._cleanup is None:self._cleanup=asyncio.create_task(self._conn.call('teleop.end',timeout=60.))
         async def join():return await asyncio.shield(self._cleanup)

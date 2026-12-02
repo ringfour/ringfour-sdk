@@ -22,18 +22,22 @@ class ControlSession:
 
     @property
     def group(self) -> str:
+        """Return the group controlled by this session."""
         return self._aio.group
 
 
     @property
     def role(self) -> Any:
+        """Return the controller role selected for this session."""
         return self._aio.role
 
 
 
 
     @property
-    def integration(self):return self._aio.integration
+    def integration(self):
+        """Return controller details for the active session."""
+        return self._aio.integration
 
     def start_trajectory(self,trajectory):
         """Submit now and return the same explicit operation lifetime as aio."""

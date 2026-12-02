@@ -35,6 +35,7 @@ class ControlSession:
 
     @property
     def integration(self):
+        """Return controller details for the active session."""
         from types import MappingProxyType
         return MappingProxyType({'controller':self._controller,'loaded':self._loaded,'deactivated':self._deactivated})
 

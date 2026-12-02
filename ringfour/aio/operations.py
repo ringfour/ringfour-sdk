@@ -21,20 +21,28 @@ class Operation(Generic[TResult,TProgress]):
         self._cancelling=False;self._cleanup=None
 
     @property
-    def id(self):return self._task.id
+    def id(self):
+        """Return the Agent-assigned operation ID."""
+        return self._task.id
 
     @property
     def snapshot(self):
+        """Return the latest local state and progress without querying the Agent."""
         state='accepted' if self._task.state=='pending' else self._task.state
         if self._cancelling and not self._task.done:state='cancelling'
         return OperationSnapshot(operation_id=self.id,state=OperationState(state),sequence=self._task.sequence,
             observed_age=self._task.report_age+max(0.,time.monotonic()-self._task.received_at),progress=self._progress_factory(self._task))
 
     async def get_status(self):
+        """Query the Agent for the latest operation state and progress."""
         await self._task.get_status()
         return self.snapshot
 
     async def updates(self):
+        """Yield progress snapshots until a terminal state is observed.
+
+        Closing this iterator leaves accepted work running.
+        """
         queue=asyncio.Queue(maxsize=64)
         self._task._listeners.add(queue)
         try:
@@ -46,6 +54,15 @@ class Operation(Generic[TResult,TProgress]):
         finally:self._task._listeners.discard(queue)
 
     async def result(self,timeout=None):
+        """Wait for the typed terminal result.
+
+        Args:
+            timeout: Maximum wait in seconds. None waits without a caller deadline.
+
+        Raises:
+            WaitTimeout: The wait elapsed. The operation may continue.
+            OperationCancelled: The Agent reported a cancelled operation.
+        """
         try:result=await self._task.wait(timeout)
         except TimeoutError as exc:
             if self._task.done:raise
@@ -55,6 +72,7 @@ class Operation(Generic[TResult,TProgress]):
         return self._result_factory(self.id,result or {})
 
     async def cancel(self):
+        """Request cancellation and return a receipt. Check the terminal result for stopping evidence."""
         if self._task.done:return CancelReceipt(operation_id=self.id,accepted=False,already_terminal=True)
         response=await self._task._conn.call('task.cancel',{'task_id':self.id})
         receipt=CancelReceipt(operation_id=self.id,accepted=response['accepted'],already_terminal=response['already_terminal'])
@@ -73,6 +91,7 @@ class Operation(Generic[TResult,TProgress]):
         return None
 
     async def close(self):
+        """Cancel unfinished work and join bounded cleanup. Repeated calls reuse the cleanup result."""
         if self._cleanup is None:self._cleanup=asyncio.create_task(self._close())
         async def join():return await asyncio.shield(self._cleanup)
         await exit_scope(join,(),timeout=self._cleanup_timeout)

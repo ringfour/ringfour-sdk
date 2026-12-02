@@ -20,9 +20,12 @@ class TeleopSession:
         self._session = session
 
     def open(self):
+        """Acquire a teleoperation session and return the active handle."""
         self._runner.run(self._session.open());return self
 
-    def close(self):return self._runner.run(self._session.close())
+    def close(self):
+        """Release the teleoperation session and wait for its cleanup."""
+        return self._runner.run(self._session.close())
 
     def __enter__(self) -> "TeleopSession":
         self._runner.run(self._session.__aenter__())

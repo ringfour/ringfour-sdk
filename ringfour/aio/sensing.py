@@ -201,6 +201,12 @@ class Tool:
         self.closed_at = config.closed
 
     async def start_position(self,position,*,execution_timeout=30.):
+        """Submit a tool position and return the accepted operation.
+
+        Args:
+            position: Target value in the configured tool joint's native units.
+            execution_timeout: Maximum time the Agent allows to reach the target, in seconds.
+        """
         from ..errors import CapabilityNotSupported
         from .execution import tool_operation
         if self._owner is None or not self._owner._welcome.features.get('verified_operations'):
@@ -209,10 +215,12 @@ class Tool:
         return tool_operation(self._owner,task)
 
     async def set(self,position,timeout=None,*,execution_timeout=30.):
+        """Set a tool position and wait for the result, applying the wait and execution deadlines separately."""
         from .operations import complete
         return await complete(await self.start_position(position,execution_timeout=execution_timeout),timeout)
 
     async def open(self) -> float:
+        """Move the tool to the profile's configured open position."""
         if self.open_at is None:
             raise ValueError(
                 f"group {self.group!r} tool declares no `open:` value; "
@@ -220,6 +228,7 @@ class Tool:
         return await self.set(self.open_at)
 
     async def close(self) -> float:
+        """Move the tool to the profile's configured closed position."""
         if self.closed_at is None:
             raise ValueError(
                 f"group {self.group!r} tool declares no `closed:` value; "
@@ -274,6 +283,11 @@ class Arm:
         }
 
     async def get_joint_measurement(self,*,max_age=.5,timeout=1.,require_valid=True):
+        """Read the group's joints with source freshness and validity metadata.
+
+        The measurement contains named values in each joint's native units.
+        Use require_valid=False to inspect missing or stale feedback.
+        """
         from ..models.measurements import Measurement
         from ..models.execution import JointValue
         return Measurement[tuple[JointValue,...]].model_validate(await self._conn.call('measurement.get',
@@ -351,6 +365,7 @@ class Arm:
 
     @property
     def integration(self):
+        """Return the controller and group details used by integrators."""
         from ..integration import GroupIntegration
         return GroupIntegration(self)
 
