@@ -7,4 +7,4 @@ Bump it only on breaking wire-format changes.
 
 PROTOCOL_VERSION = 1
 
-CLIENT_VERSION = "1.0.1"
+CLIENT_VERSION = "1.0.2"

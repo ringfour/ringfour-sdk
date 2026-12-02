@@ -8,7 +8,7 @@ The sync SDK is `from ringfour import Robot`; the async SDK is
 Properties read local metadata/caches. Remote reads use `get_*()`; remote actions
 are methods. The agent owns ROS integration, admission, stopping and cleanup.
 
-Use the [callable reference](./callable-reference.md) for signatures and the [type reference](./types-reference.md) for fields and enums.
+Use the [callable reference](./callable-reference/index.md) for signatures and the [type reference](./types-reference.md) for fields and enums.
 
 ## Connect and discover
 

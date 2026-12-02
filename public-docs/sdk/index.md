@@ -13,4 +13,4 @@ Ringfour SDK is a Python client for a running Ringfour Agent. The Agent connects
 4. [Find frontiers in an occupancy grid](./frontier-exploration.md).
 5. [Understand the transport and integration boundaries](./integration.md).
 
-Use the [API guide](./api-reference.md) for behavior and guarantees, the [callable reference](./callable-reference.md) for signatures, and the [type reference](./types-reference.md) for enums and model fields. Both generated references are built from the same SDK wheel as this documentation release.
+Use the [API guide](./api-reference.md) for behavior and guarantees, the [callable reference](./callable-reference/index.md) for signatures, and the [type reference](./types-reference.md) for enums and model fields. Both generated references are built from the same SDK wheel as this documentation release.

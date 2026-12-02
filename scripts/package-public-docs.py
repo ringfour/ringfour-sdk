@@ -6,6 +6,7 @@ import argparse
 import gzip
 import io
 import json
+import posixpath
 import re
 import subprocess
 import tarfile
@@ -35,29 +36,45 @@ def wheel_version(wheel: Path) -> str:
     return installed.version
 
 
-def check_pages(pages: list[str], files: dict[str, bytes]) -> None:
+def navigation_files(files: dict[str, bytes], directory: str = "") -> set[str]:
+    meta = f"{directory}meta.json"
+    pages = json.loads(files[meta])["pages"]
     if not pages or pages[0] != "index" or len(set(pages)) != len(pages):
-        raise ValueError("List each page once in meta.json, starting with index")
+        raise ValueError(f"{meta}: list each page once, starting with index")
     if any(not re.fullmatch(r"[a-z][a-z-]*", page) for page in pages):
-        raise ValueError("Invalid public docs page name")
-    expected = {"meta.json", *(f"{name}.md" for name in pages)}
+        raise ValueError(f"{meta}: invalid page name")
+    expected = {meta}
+    for page in pages:
+        path = f"{directory}{page}"
+        if f"{path}/meta.json" in files:
+            expected.update(navigation_files(files, f"{path}/"))
+        else:
+            expected.add(f"{path}.md")
+    return expected
+
+
+def check_pages(files: dict[str, bytes]) -> None:
+    expected = navigation_files(files)
     if expected - files.keys() or any(name not in expected and not name.startswith("assets/") for name in files):
-        raise ValueError("Public docs files do not match meta.json")
-    for name in pages:
-        body = files[f"{name}.md"].decode()
+        raise ValueError("Public docs files do not match navigation")
+    for name in sorted(expected):
+        if not name.endswith(".md"):
+            continue
+        body = files[name].decode()
         frontmatter = re.match(r"\A---\n(.*?)\n---\n", body, re.DOTALL)
         if not frontmatter or any(not re.search(rf"^{key}:\s*\S", frontmatter[1], re.MULTILINE)
                                   for key in ("title", "description")):
-            raise ValueError(f"{name}.md needs title and description frontmatter")
+            raise ValueError(f"{name} needs title and description frontmatter")
         for image, href in LINK.findall(body):
             target = urlsplit(href)
             if not image and target.scheme in {"https", "http", "mailto"}:
                 continue
             path = PurePosixPath(unquote(target.path))
-            if target.scheme or target.netloc or path.is_absolute() or ".." in path.parts:
-                raise ValueError(f"Invalid public link in {name}.md: {href}")
-            if target.path and (str(path) not in files or (image and not str(path).startswith("assets/"))):
-                raise ValueError(f"Missing bundled link target in {name}.md: {href}")
+            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), str(path)))
+            if target.scheme or target.netloc or path.is_absolute() or resolved.startswith("../"):
+                raise ValueError(f"Invalid public link in {name}: {href}")
+            if target.path and (resolved not in files or (image and not resolved.startswith("assets/"))):
+                raise ValueError(f"Missing bundled link target in {name}: {href}")
 
 
 def main() -> None:
@@ -83,12 +100,11 @@ def main() -> None:
     if any(path.is_symlink() for path in paths):
         raise ValueError("Public docs cannot contain symlinks")
     files = {path.relative_to(SOURCE).as_posix(): path.read_bytes() for path in paths if path.is_file()}
-    pages = json.loads(files["meta.json"])["pages"]
     generated = validate_and_generate(files)
     if files.keys() & generated.keys():
         raise ValueError("Generated pages must not overwrite authored files")
     files.update(generated)
-    check_pages(pages, files)
+    check_pages(files)
     files["manifest.json"] = (json.dumps({
         "component": COMPONENT, "version": version,
         "release_tag": args.release_tag, "source_commit": head,
@@ -102,7 +118,8 @@ def main() -> None:
                 entry.size = len(body)
                 entry.mode = 0o644
                 archive.addfile(entry, io.BytesIO(body))
-    print(f"Packaged {len(pages)} {DIST} docs pages for {version} into {args.output.name}")
+    count = sum(name.endswith(".md") for name in files)
+    print(f"Packaged {count} {DIST} docs pages for {version} into {args.output.name}")
 
 
 if __name__ == "__main__":

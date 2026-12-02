@@ -50,4 +50,10 @@ with Robot(os.environ["RINGFOUR_AGENT_URL"]) as robot:
 
 `get_map()` returns an `OccupancyGrid` with a cell size in metres, an origin pose, and a NumPy array indexed by row and column. The loop between mapping and [navigation](./api-reference.md#accepted-finite-operations) needs one more step. Choose a reachable viewpoint, convert it into a goal in the map frame using the grid origin and resolution, and let the robot's navigation stack plan from its current pose. Read the grid again after arriving. Frontier cells alone give you no evidence of route clearance or reachability.
 
+## Choose what to change
+
+- **Frontier definition.** Start with four neighbors that share an edge. Try eight neighbors to see how diagonal contact changes the candidates.
+- **Viewpoint selection.** Use a known free area with clearance from obstacles and a view of the frontier. The frontier cell itself is only a map observation.
+- **Goal ranking.** Compare how much unknown space a viewpoint can reveal with the estimated travel cost. Try favoring nearby viewpoints before increasing the value of unexplored area.
+
 The array example was checked with SDK 1.0.0 (commit `f080aee`) and SciPy 1.18.1. Reading a live map and selecting, reaching, and reviewing a goal still need a simulator check.
