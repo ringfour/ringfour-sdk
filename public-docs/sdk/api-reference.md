@@ -195,11 +195,15 @@ signals cannot provide source-fresh guards until their adapter supplies provenan
 ## Mapping, power and advanced integration
 
 `robot.slam.get_state()` / `get_mode()` / `get_saved_maps()` /
-`get_localization_quality()` / `get_is_lost()` read explicitly. `start`, `stop`,
-`save`, `load`, `localize`, `relocalize` and `wait_for_localization` retain their
-mapping meanings. Public map metadata has name, creation time, resolution and
-2D dimensions; backend format provenance stays private for loading compatibility.
-Places provide explicit `get`, `save`, `list` and `delete` operations.
+`get_localization_quality()` / `get_is_lost()` read explicitly. The robot's
+selected SLAM integration determines which operations it supports. SLAM Toolbox
+supports named maps and localization. The Agent's RTAB-Map integration supports
+pausing and resuming a mapping session. Requests to save, load, or delete a named
+map, localize, relocalize, or wait for localization with RTAB-Map raise
+`CapabilityNotSupported`.
+
+Public map metadata includes the name, creation time, resolution, and 2D
+dimensions. Places provide explicit `get`, `save`, `list` and `delete` operations.
 
 `robot.power.get_battery()` and `get_is_on_battery()` have identical sync/async
 value contracts. Missing battery/source remains None. Power lane `get_state()`,

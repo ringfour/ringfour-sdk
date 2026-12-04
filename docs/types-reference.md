@@ -8,7 +8,7 @@ python3 ringfour-sdk/scripts/gen_protocol.py
 python3 ringfour-sdk/scripts/gen_types_reference.py
 ```
 
-Client 1.0.0, protocol 1.
+Client 1.0.3, protocol 1.
 
 Everything here is importable from the `ringfour` package root
 (`from ringfour import Pose, Phase, ImageFrame`). The wire schema for the same
@@ -1227,10 +1227,21 @@ Base for profile sections: frozen, extra keys allowed (config for future phases 
 | `odom_topic` | `str | None` | `None` |  |
 | `nav2_navigate_to_pose` | `str | None` | `None` |  |
 | `nav2_follow_waypoints` | `str | None` | `None` |  |
+| `navigation` | `NavigationConfig | None` | `None` |  |
 | `max_linear` | `float | None` | `None` | m/s, server-side safety clamp |
 | `max_angular` | `float | None` | `None` | rad/s |
 | `arrival_position_tolerance` | `float` | `0.1` | m, full 3D |
 | `arrival_orientation_tolerance` | `float` | `0.1` | rad |
+
+
+### `NavigationConfig`
+
+Select a navigation plugin and pass it backend-specific configuration.
+
+| Field | Type | Default |
+|---|---|---|
+| `backend` | `str` | `'nav2'` |
+| `config` | `dict[str, Any]` | `{}` |
 
 
 ### `PowerConfig`
@@ -1340,6 +1351,8 @@ Base for profile sections: frozen, extra keys allowed (config for future phases 
 |---|---|---|
 | `backend` | `str` | `'slam_toolbox'` |
 | `map_dir` | `str | None` | `None` |
+| `map_topic` | `str` | `'/map'` |
+| `config` | `dict[str, Any]` | `{}` |
 
 
 ### `StatusConfig`
